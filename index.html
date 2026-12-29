@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration Form</title>
+  <!-- Load Supabase JS SDK via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .form-card {
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h2 {
+      margin-top: 0;
+      margin-bottom: 6px;
+      color: #111827;
+      font-size: 24px;
+    }
+
+    p.subtitle {
+      margin-top: 0;
+      margin-bottom: 24px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .row .form-group {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #111827;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 75px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      margin-top: 8px;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+
+    button:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    #statusMessage {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      text-align: center;
+    }
+
+    .success {
+      display: block !important;
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .error {
+      display: block !important;
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="form-card">
+    <h2>Student Registration</h2>
+    <p class="subtitle">Please fill in your details to register.</p>
+
+    <form id="registrationForm">
+      <div class="form-group">
+        <label for="fullName">Full Name *</label>
+        <input type="text" id="fullName" placeholder="e.g., Aarav Sharma" required />
+      </div>
+
+      <div class="row">
+        <div class="form-group">
+          <label for="email">Email Address *</label>
+          <input type="email" id="email" placeholder="aarav@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" placeholder="+91 98765 43210" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="form-group">
+          <label for="dob">Date of Birth *</label>
+          <input type="date" id="dob" required />
+        </div>
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <select id="gender">
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Non-binary">Non-binary</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="course">Select Course *</label>
+        <select id="course" required>
+          <option value="">Choose a course...</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Data Science & AI">Data Science & AI</option>
+          <option value="Business Administration">Business Administration</option>
+          <option value="Mechanical Engineering">Mechanical Engineering</option>
+          <option value="Graphic Design">Graphic Design</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Address</label>
+        <textarea id="address" placeholder="Enter your full residential address"></textarea>
+      </div>
+
+      <button type="submit" id="submitBtn">Register Student</button>
+    </form>
+
+    <div id="statusMessage"></div>
+  </div>
+
+  <script>
+    // 1. Initialize Supabase client
+    const SUPABASE_URL = 'https://jwmrdjfomegpnsndycoy.supabase.co';
+    const SUPABASE_ANON_KEY = 'jwmrdjfomegpnsndycoy';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById('registrationForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMessage = document.getElementById('statusMessage');
+
+    // 2. Handle Form Submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Disable button & reset status
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+      statusMessage.className = '';
+      statusMessage.textContent = '';
+
+      // Gather form values
+      const studentData = {
+        full_name: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim().toLowerCase(),
+        phone: document.getElementById('phone').value.trim() || null,
+        dob: document.getElementById('dob').value,
+        gender: document.getElementById('gender').value || null,
+        course: document.getElementById('course').value,
+        address: document.getElementById('address').value.trim() || null
+      };
+
+      // 3. Insert into Supabase 'students' table
+      const { error } = await supabaseClient
+        .from('students')
+        .insert([studentData]);
+
+      if (error) {
+        statusMessage.className = 'error';
+        if (error.code === '23505') {
+          statusMessage.textContent = 'Error: A student with this email is already registered.';
+        } else {
+          statusMessage.textContent = `Registration failed: ${error.message}`;
+        }
+      } else {
+        statusMessage.className = 'success';
+        statusMessage.textContent = 'Student registered successfully!';
+        form.reset();
+      }
+
+      // Re-enable button
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Register Student';
+    });
+  </script>
+</body>
+</html>
